@@ -2,6 +2,7 @@
 
    ### Added
       - package_build rust <ver> support
+      - add mts
 
    ### Changed
       - fix go symlinks hangingng around after package_build go buildtime
