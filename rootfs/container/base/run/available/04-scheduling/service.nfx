@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[service]
+manifest_version = 1
+command = nfx
+args = schedule
+name = scheduling
+
+[restart]
+restarts = 0
+forever = true
+fatal-exits =
+on-fatal-message = Scheduling daemon stopped unexpectedly - check the schedule fragments and container logs
+
+[log]
+type = console
+prefix = [scheduling]

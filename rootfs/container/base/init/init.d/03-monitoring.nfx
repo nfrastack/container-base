@@ -1,0 +1,69 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[init]
+run = parallel
+name = monitoring
+manifest_version = 1
+enable_env = CONTAINER_ENABLE_MONITORING
+
+[step.disabled]
+[if:CONTAINER_ENABLE_MONITORING!=true]
+op = service_stop
+name = 03-monitoring
+
+[step.disabled-note]
+[if:CONTAINER_ENABLE_MONITORING!=true]
+op = message
+level = debug
+text = monitoring disabled - service will not start
+
+[step.backend-unset]
+[if:CONTAINER_ENABLE_MONITORING=true]
+[if:CONTAINER_MONITORING_BACKEND=]
+op = service_stop
+name = 03-monitoring
+
+[step.backend-unset-note]
+[if:CONTAINER_ENABLE_MONITORING=true]
+[if:CONTAINER_MONITORING_BACKEND=]
+op = message
+level = notice
+text = monitoring enabled but no backend configured - service will not start
+
+[step.backend-binary-unset-stop]
+[if:CONTAINER_ENABLE_MONITORING=true]
+[if:CONTAINER_MONITORING_BACKEND!=]
+[if:${CONTAINER_MONITORING_BACKEND^^}_BINARY=]
+op = service_stop
+name = 03-monitoring
+
+[step.backend-binary-missing-stop]
+[if:CONTAINER_ENABLE_MONITORING=true]
+[if:CONTAINER_MONITORING_BACKEND!=]
+[if:file:${${CONTAINER_MONITORING_BACKEND^^}_BINARY}=missing]
+op = service_stop
+name = 03-monitoring
+
+[step.backend-unsupported]
+[if:CONTAINER_ENABLE_MONITORING=true]
+[if:CONTAINER_MONITORING_BACKEND!=]
+[if:file:/container/base/init/init.d/03-monitoring.d/${CONTAINER_MONITORING_BACKEND,,}.nfx=missing]
+op = service_stop
+name = 03-monitoring
+
+[step.backend-unsupported-note]
+[if:CONTAINER_ENABLE_MONITORING=true]
+[if:CONTAINER_MONITORING_BACKEND!=]
+[if:file:/container/base/init/init.d/03-monitoring.d/${CONTAINER_MONITORING_BACKEND,,}.nfx=missing]
+op = message
+level = error
+text = monitoring backend '${CONTAINER_MONITORING_BACKEND}' is not supported - service will not start
+
+[step.backend-include]
+[if:CONTAINER_ENABLE_MONITORING=true]
+[if:CONTAINER_MONITORING_BACKEND!=]
+[if:file:/container/base/init/init.d/03-monitoring.d/${CONTAINER_MONITORING_BACKEND,,}.nfx=exists]
+op = include
+file = /container/base/init/init.d/03-monitoring.d/${CONTAINER_MONITORING_BACKEND,,}.nfx

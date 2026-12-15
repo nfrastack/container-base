@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[service]
+manifest_version = 1
+command = nfx
+args = blocker --filter "${BLOCKER_FILTER}" --logpath "${BLOCKER_LOGPATH}" --maxretry "${BLOCKER_MAXRETRY}" --findtime "${BLOCKER_FINDTIME}" --bantime "${BLOCKER_BANTIME}" --action "${BLOCKER_ACTION}" --ignore-ip "${BLOCKER_IGNORE_IP}" --unban-action "${BLOCKER_UNBAN_ACTION}"
+name = blocker
+
+[restart]
+restarts = 0
+forever = true
+fatal-exits =
+on-fatal-message = firewall blocker stopped unexpectedly - check the blocker filter and logpath config and container logs
+
+[log]
+type = both
+path = ${BLOCKER_LOG_PATH%/}/${BLOCKER_LOG_FILE}
+prefix = [blocker]
+rotate = true
+
+[if:BLOCKER_LOG_TYPE=console]
+log.type = console
+
+[if:BLOCKER_LOG_TYPE=file]
+log.type = file

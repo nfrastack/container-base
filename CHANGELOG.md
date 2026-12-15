@@ -1,3 +1,5 @@
+## 2026.12.0b 2026-10-06 <code at nfrastack dot com>
+
 ## 2026.10.0b 2026-10-06 <code at nfrastack dot com>
 
    ### Added

@@ -1,0 +1,90 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[init]
+name = firewall
+manifest_version = 1
+enable_env = CONTAINER_ENABLE_FIREWALL
+run = parallel
+
+[step.rootless-stop]
+[if:CONTAINER_ROOTLESS=true]
+op = message
+level = notice
+text = rootless mode: firewall management disabled
+
+[step.rootless-stop-state]
+[if:CONTAINER_ROOTLESS=true]
+op = service_stop
+name = 07-firewall
+
+[step.disabled-stop]
+[if:CONTAINER_ENABLE_FIREWALL!=true]
+op = service_stop
+name = 07-firewall
+
+[step.binary-unset-stop]
+[if:CONTAINER_ENABLE_FIREWALL=true]
+[if:CONTAINER_ROOTLESS!=true]
+[if:${CONTAINER_FIREWALL_BACKEND^^}_BINARY=]
+op = service_stop
+name = 07-firewall
+
+[step.binary-missing-stop]
+[if:CONTAINER_ENABLE_FIREWALL=true]
+[if:CONTAINER_ROOTLESS!=true]
+[if:file:${${CONTAINER_FIREWALL_BACKEND^^}_BINARY}=missing]
+op = service_stop
+name = 07-firewall
+
+[step.parserules]
+[if:CONTAINER_ENABLE_FIREWALL=true]
+[if:CONTAINER_ROOTLESS!=true]
+op = loop
+from = scan:^CONTAINER_FIREWALL_RULE_[0-9]+$
+item = RULEVAR
+
+[step.parserules.body.run]
+op = exec
+command = ${CONTAINER_FIREWALL_BACKEND,,} ${RULEVAR.VALUE}
+on-fail = warn
+
+[step.blocker-log-dir]
+[if:CONTAINER_ENABLE_FIREWALL=true]
+[if:CONTAINER_ROOTLESS!=true]
+[if:CONTAINER_ENABLE_BLOCKER=true]
+[if:BLOCKER_LOG_TYPE!=console]
+op = create_folder
+path = ${BLOCKER_LOG_PATH%/}
+
+[step.blocker-log-touch]
+[if:CONTAINER_ENABLE_FIREWALL=true]
+[if:CONTAINER_ROOTLESS!=true]
+[if:CONTAINER_ENABLE_BLOCKER=true]
+[if:BLOCKER_LOG_TYPE!=console]
+op = touch
+file = ${BLOCKER_LOG_PATH%/}/${BLOCKER_LOG_FILE}
+
+[step.blocker-filter-override]
+[if:CONTAINER_ENABLE_FIREWALL=true]
+[if:CONTAINER_ROOTLESS!=true]
+[if:CONTAINER_ENABLE_BLOCKER=true]
+[if:file:${BLOCKER_FILTER_DIR%/}/${BLOCKER_FILTER##*/}=exists]
+op = env
+set = BLOCKER_FILTER=${BLOCKER_FILTER_DIR%/}/${BLOCKER_FILTER##*/}
+
+[step.blocker-check]
+[if:CONTAINER_ENABLE_FIREWALL=true]
+[if:CONTAINER_ROOTLESS!=true]
+[if:CONTAINER_ENABLE_BLOCKER=true]
+op = exec
+command = nfx blocker --filter "${BLOCKER_FILTER}" --logpath "${BLOCKER_LOGPATH}" --check
+
+[step.firewall-notice]
+[if:CONTAINER_ENABLE_FIREWALL=true]
+[if:CONTAINER_ROOTLESS!=true]
+[if:CONTAINER_FIREWALL_BACKEND!=]
+op = message
+level = notice
+text = container configured for firewall with '${CONTAINER_FIREWALL_BACKEND}'

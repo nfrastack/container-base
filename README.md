@@ -4,7 +4,7 @@
 
 This repository provides a modular container base image designed to accelerate the creation of downstream application containers. It includes a suite of commonly required features and modules, enabling rapid development and customization for a wide range of use cases.
 
-* Supporting [Alpine Linux](https://www.alpinelinux.org) 3.5-3.24
+* Supporting [Alpine Linux](https://www.alpinelinux.org) 3.5-3.25
 * Supporting [Debian Linux](https://www.debian.org) Trixie, Bookworm, Bullseye, Buster
 * Multi Processes - Utilize an initialization system to self contain entire application within the image.
 * User Management - Update User ID and Group ID permissions dynamically
@@ -29,6 +29,7 @@ This repository provides a modular container base image designed to accelerate t
   - [Prebuilt Images](#prebuilt-images)
   - [Multi-Architecture Support](#multi-architecture-support)
   - [Build from Source](#build-from-source)
+  - [Running as Rootless](#running-as-rootless)
 - [Configuration](#configuration)
   - [Persistent Storage](#persistent-storage)
   - [Environment Variables](#environment-variables)
@@ -54,6 +55,8 @@ To unlock advanced features, provide a code to be able to change specific enviro
 
 ```
 (container platform) pull ghcr.io/nfrastack/container-base:(image_tag)
+(container platform) pull docker.io/nfrastack/base:(image_tag)
+
 ```
 
 Image tag syntax is:
@@ -62,9 +65,9 @@ Image tag syntax is:
 
 Example:
 
-`ghcr.io/nfrastack-container-base:2026.1.0-alpine_3.24_core` or
+`ghcr.io/nfrastack-container-base:2026.1.0-alpine_3.25_core` or
 
-`ghcr.io/nfrastack-container-base:alpine_3.24` or
+`ghcr.io/nfrastack-container-base:alpine_3.25` or
 
 `ghcr.io/nfrastack-container-base:debian_trixie`
 
@@ -72,17 +75,28 @@ Example:
 * Distribution can either be `alpine` or `debian`
 * Disribution release varies - see the registry for availability
 * Features
-  * `core` - Includes `age`, `cron`, `logrotate`, `s6overlay`, `msmtp`
+  * `core` - Includes `nfx` (init system is nfx, mail via `nfx smtp`)
+  * `hardened` (as a `-hardened` tag suffix, eg `alpine_3.25-hardened`) - Same image with unneeded packages, docs, package-manager metadata, and disabled-module code stripped, shells restricted to root-only, and layers squashed .
+
 
 #### Multi-Architecture Support
 
-Images are built for `amd64` by default, with optional support for `arm64` and other architectures.
+Images are built for `amd64` and `arm64`.
 
 ### Build from Source
 
 Clone this repository and build the image with your preferred container builder. Customize modules as needed - see the [MODULES documentation](/rootfs/container/base/modules) for details.
 
-Building the image from source enables all advanced functionality.
+### Running as Rootless
+
+With a user namespace (rootless Podman, Docker userns remap) the container runs as container-root and everything works. Ports below 1024 cannot be bound, use high ports on web images (`APP_LISTEN_PORT=8000`). Firewall management requires privileges, leave `CONTAINER_ENABLE_FIREWALL=FALSE`. Images run fine with all capabilities dropped (`--cap-drop=all`; add `NET_BIND_SERVICE` only for low ports).
+
+```
+(container platform) run -d --name base --cap-drop=all -e CONTAINER_ENABLE_SCHEDULING=TRUE nfrastack/base
+```
+
+With `--user` and no user namespace the image degrades: user and group management, timezone setup, and the firewall are skipped (`CONTAINER_ROOTLESS`, auto detected from the euid). Readiness waits do not block on unwritable state, console logging works, the log file is skipped when unwritable, and the scheduler runs without persisting outcome state.
+Mount volumes owned by the runtime user for anything that must persist. Secrets mounted under `/run/secrets` are picked up automatically. Schedule fragments are only trusted when root- or self-owned and never world-writable (untrusted files are skipped with a notice). Application images that write configuration under `/etc` need a user namespace for rootless operation - using plain `--user` in your container startup only suits base services.
 
 ## Configuration
 
@@ -90,11 +104,9 @@ Building the image from source enables all advanced functionality.
 
 The following directories are used for configuration and can be optionally mapped for persistent storage.
 
-| Directory  | Description                              |
-| ---------- | ---------------------------------------- |
-| `/var/log` | Container, Cron, Zabbix, other log files |
-
-TODO: Add overrides and custom-script info
+| Directory  | Description                        |
+| ---------- | ---------------------------------- |
+| `/var/log` | Container, other log files         |
 
 ### Environment Variables
 
@@ -105,10 +117,11 @@ Below is the complete list of available options that can be used to customize yo
 
 #### Container Options
 
-| Parameter        | Description                                             | Default    | Advanced |
-| ---------------- | ------------------------------------------------------- | ---------- | -------- |
-| `CONTAINER_NAME` | Used for setting entries in Monitoring and Log Shipping | (hostname) |          |
-| `TIMEZONE`       | Set Timezone                                            | `Etc/GMT`  |          |
+| Parameter                 | Description                                                                                 | Default    | Advanced |
+| ------------------------- | ------------------------------------------------------------------------------------------- | ---------- | -------- |
+| `CONTAINER_NAME`          | Used for setting entries in Monitoring and Log Shipping                                     | (hostname) |          |
+| `TIMEZONE`                | Set Timezone                                                                                | `Etc/GMT`  |          |
+| `CONTAINER_INIT_PARALLEL` | Run independent base init stages in parallel | `TRUE`     |          |
 
 #### Container Logging Options
 
@@ -165,20 +178,86 @@ Change time and date and settings with these environment variables
 
 Only valid if appropriate module has been installed within the image. See [MODULES documentation](/rootfs/container/base/modules) for more information to see other configurable options.
 
-| Parameter                       | Description                                  | Default     | Advanced |
-| ------------------------------- | -------------------------------------------- | ----------- | -------- |
-| `CONTAINER_ENABLE_METRICS`      | Enable Metrics                               | `TRUE`      | x        |
-| `CONTAINER_ENABLE_MONITORING`   | Enable Monitoring of applications or metrics | `FALSE`     |          |
-| `CONTAINR_MONITORING_BACKEND`   | What monitoring agent to use `zabbix`        | `zabbix`    |          |
-| `CONTAINER_ENABLE_MESSAGING`    | Enable Messaging services like SMTP          | `TRUE`      |          |
-| `CONTAINER_MESSAGING_BACKEND`   | Messaging Backend - presently only `msmtp`   | `msmtp`     |          |
-| `CONTAINER_ENABLE_SCHEDULING`   | Enable Scheduled Tasks                       | `TRUE`      |          |
-| `CONTAINR_SCHEDULING_BACKEND`   | What scheduling tool to use `cron`           | `cron`      |          |
-| `CONTAINER_ENABLE_LOGROTATE`    | Enable Logrotate (if scheduling enabled)     | `TRUE`      |          |
-| `CONTAINER_ENABLE_LOGSHIPPING`  | Enable Log Shipping                          | `FALSE`     |          |
-| `CONTAINER_LOGSHIPPING_BACKEND` | Log shipping backend `fluentbit`             | `fluentbit` |          |
-| `CONTAINER_ENABLE_FIREWALL`     | Enable Firewall Functionality                | `FALSE`     |          |
-| `CONTAINER_FIREWALL_BACKEND`    | What Firewall backend to use `iptables`      | `iptables`  |          |
+| Parameter                       | Description                                                                              | Default    | Advanced |
+| ------------------------------- | ---------------------------------------------------------------------------------------- | ---------- | -------- |
+| `CONTAINER_ENABLE_METRICS`      | Enable Metrics                                                                           | `TRUE`     | x        |
+| `CONTAINER_ENABLE_MONITORING`   | Enable Monitoring of applications or metrics                                             | `FALSE`    |          |
+| `CONTAINER_MONITORING_BACKEND`  | Monitoring agent to use - set by the monitoring module (eg `zabbix`)                   | (empty)    |          |
+| `CONTAINER_ENABLE_MESSAGING`    | Enable Messaging services like SMTP                                                      | `FALSE`    |          |
+| `CONTAINER_MESSAGING_BACKEND`   | Messaging backend - supported value is `nfx` (`smtp`)                                     | (empty)    |          |
+| `CONTAINER_ENABLE_SCHEDULING`   | Enable Scheduled Tasks                                                                   | `FALSE`    |          |
+| `CONTAINER_SCHEDULING_BACKEND`  | Scheduling backend - supported value is `nfx`                                            | `nfx`      |          |
+| `CONTAINER_ENABLE_LOGROTATE`    | Enable Logrotate (if scheduling enabled)                                                 | `FALSE`    |          |
+| `CONTAINER_ENABLE_PERMISSIONS`  | Enable user/group remapping at boot (see Permissions Options)                            | `TRUE`     |          |
+| `CONTAINER_ENABLE_SECRETS`      | Enable Secrets Management                                                                | `FALSE`    |          |
+| `CONTAINER_ENABLE_VPN`          | Enable VPN client                                                                        | `FALSE`    |          |
+| `CONTAINER_VPN_BACKEND`         | VPN backend - set by the VPN module (`tailscale`, `zerotier`)                            | (empty)    |          |
+| `CONTAINER_ROOTLESS`            | Run without privileges (auto-detects non-root, skips user/timezone/firewall management)  | `FALSE`    |          |
+| `CONTAINER_ENABLE_LOGSHIPPING`  | Enable Log Shipping                                                                      | `FALSE`    |          |
+| `CONTAINER_LOGSHIPPING_BACKEND` | Log shipping backend - `nfx` is built in, `fluentbit` comes via module                   | (empty)    |          |
+| `CONTAINER_ENABLE_FIREWALL`     | Enable Firewall Functionality                                                            | `FALSE`    |          |
+| `CONTAINER_FIREWALL_BACKEND`    | What Firewall backend to use `iptables`                                                  | `iptables` |          |
+| `CONTAINER_ENABLE_BLOCKER`      | Enable banning of repeat offenders                                                       | `FALSE`    |          |
+| `BLOCKER_LOG_TYPE`              | Blocker output `console`, `file`, or `both`                                              | `BOTH`     |          |
+
+Backend defaults are empty unless the base image ships that backend. `zabbix`, `fluentbit`, `tailscale`, and `zerotier` backends only exist when their module is installed (see [container-base-modules](https://github.com/nfrastack/container-base-modules)) - enabling the feature without its module leaves the service stopped.
+
+##### Log Shipping Options
+
+The `nfx` backend tails files inside this container, wraps each line in a JSON envelope, and forwards to TCP, HTTP, or syslog. It is a per container forwarder, not an aggregator. Multiple destinations may be enabled together.
+
+| Parameter              | Description                                                             | Default                                          |
+| ---------------------- | ----------------------------------------------------------------------- | ------------------------------------------------ |
+| `NFX_SHIP_SOURCES`     | Semicolon-separated source specs: `path[,tag=T][,match=RE][,stream=S]`  | `/var/log/container/container.log,tag=container` |
+| `NFX_SHIP_FORWARD`     | TCP `host:port` destination(s) comma separated - newline-delimited JSON | empty                                            |
+| `NFX_SHIP_HTTP`        | HTTP POST URL destination(s) comma separated - one JSON array per chunk | empty                                            |
+| `NFX_SHIP_SYSLOG`      | RFC5424 destination(s): `tcp://host:port` or `udp://host:port`          | empty                                            |
+| `NFX_SHIP_STATE_DIR`   | Persistent chunk  cursor  and source offset directory                   | `/container/state/ship`                          |
+| `NFX_SHIP_CHUNK_SIZE`  | Seal a chunk after it grows past this size                              | `1MB`                                            |
+| `NFX_SHIP_STORAGE_MAX` | Maximum buffered size; oldest chunks are dropped past this limit        | `128MB`                                          |
+| `NFX_SHIP_BACKOFF_MAX` | Maximum retry delay per destination                                     | `60s`                                            |
+| `NFX_SHIP_SOURCE_DIR`  | Optional directory containing a `sources` file (one spec per line)      | `/container/logging/ship/`                       |
+| `NFX_SHIP_LOG_PATH`    | Shipper log directory                                                   | `/var/log/ship/`                                 |
+| `NFX_SHIP_LOG_FILE`    | Shipper log filename                                                    | `ship.log`                                       |
+
+At least one destination and at least one existing source file are required. Missing files are tolerated individually and picked up when created. The configuration is validated during initialization. Invalid regexes, duplicate source paths, or missing outputs fail the init stage. With no destination configured, shipping is disabled with NOTICE.
+
+Chunks and offsets survive restarts. TCP/HTTP delivery is at-least-once (a crash after send but before acknowledgement can replay a chunk), UDP syslog is at-most-once. When the storage cap is reached, oldest chunks are dropped and a counter is logged — the application is never blocked by an unavailable destination.
+
+Configure at runtime with plain `docker -e` flags:
+
+```bash
+docker run -e NFX_SHIP_FORWARD='logs.example.net:5514' \
+  -e NFX_SHIP_SOURCES='/var/log/container/container.log,tag=container;/var/log/app/app.log,tag=app,match=^ERR' \
+  ...
+```
+
+##### Direct Exec Stream Shipping
+
+With `CONTAINER_EXEC_BACKEND=nfx`, `run_daemon` can ship command stdout/stderr directly, without waiting for a file tail. This uses the same chunk store and destinations as the `nfx` logging backend.
+
+| Parameter                               | Description                                  | Default                            |
+| --------------------------------------- | -------------------------------------------- | ---------------------------------- |
+| `CONTAINER_ENABLE_EXEC_SHIPPING`        | Ship output captured by `nfx exec`           | `FALSE`                            |
+| `CONTAINER_EXEC_SHIPPING_FORWARD`       | TCP `host:port` destination(s)               | empty                              |
+| `CONTAINER_EXEC_SHIPPING_HTTP`          | HTTP POST URL destination(s)                 | empty                              |
+| `CONTAINER_EXEC_SHIPPING_SYSLOG`        | RFC5424 `tcp://` or `udp://` destination(s)  | empty                              |
+| `CONTAINER_EXEC_SHIPPING_TAG`           | Envelope tag; defaults to the daemon prefix  | service prefix                     |
+| `CONTAINER_EXEC_SHIPPING_MATCH`         | Go regexp filter on raw output lines         | empty                              |
+| `CONTAINER_EXEC_SHIPPING_STATE_DIR`     | Durable state directory                      | `/container/state/ship/exec-<tag>` |
+| `CONTAINER_EXEC_SHIPPING_CHUNK_SIZE`    | Seal a chunk past this size                  | `1MB`                              |
+| `CONTAINER_EXEC_SHIPPING_STORAGE_MAX`   | Buffered-size cap                            | `128MB`                            |
+| `CONTAINER_EXEC_SHIPPING_BACKOFF_MAX`   | Maximum destination retry delay              | `60s`                              |
+| `CONTAINER_EXEC_SHIPPING_CLOSE_TIMEOUT` | Best-effort delivery wait after command exit | `5s`                               |
+
+Console and file logging are unchanged. Each envelope distinguishes `stdout` from `stderr`.  A final `exec` envelope carries the command exit code. The same at-least-once/at-most-once and drop-counter rules apply. Do not tail and directly ship the same output unless duplicate delivery is intentional.
+
+```bash
+docker run -e CONTAINER_EXEC_BACKEND=nfx \
+  -e CONTAINER_ENABLE_EXEC_SHIPPING=TRUE \
+  -e CONTAINER_EXEC_SHIPPING_FORWARD=logs.example.net:5514 \
+  ...
+```
 
 #### Networking Options
 ##### Firewall Options
@@ -191,14 +270,15 @@ You must use run your containers with the following capabilities added: `NET_ADM
 | ---------------------------- | --------------------------------------- | ---------- |
 | `CONTAINER_ENABLE_FIREWALL`  | Enable Firewall Functionality           | `FALSE`    |
 | `CONTAINER_FIREWALL_BACKEND` | What Firewall backend to use `iptables` | `iptables` |
-| `FIREWALL_RULE_00`           | Firewall rule to execute                |            |
-| `FIREWALL_RULE_01`           | Next firewall rule to execute           |            |
+| `CONTAINER_ENABLE_BLOCKER`   | Enable banning of repeat offenders      | `FALSE`    |
+| `CONTAINER_FIREWALL_RULE_00`   | Firewall rule to execute                |            |
+| `CONTAINER_FIREWALL_RULE_01`   | Next firewall rule to execute           |            |
 
-One can use the `FIREWALL_RULE_XX` environment variables to pass rules to the firewall. In this example I am going to block someone from being able to access a port except if from a specific IP address:
+One can use the `CONTAINER_FIREWALL_RULE_XX` environment variables to pass rules to the firewall. Rules are applied in numeric order (`_00`, `_01`, ...). In this example I am going to block someone from being able to access a port except if from a specific IP address:
 
 ```bash
-FIREWALL_RULE_00=-I INPUT -p tcp -m tcp -s 101.69.69.101 --dport 389 -j ACCEPT
-FIREWALL_RULE_01=-I INPUT -p tcp -m tcp -s 0.0.0.0/0 --dport 389 -j DROP
+CONTAINER_FIREWALL_RULE_00=-I INPUT -p tcp -m tcp -s 101.69.69.101 --dport 389 -j ACCEPT
+CONTAINER_FIREWALL_RULE_01=-I INPUT -p tcp -m tcp -s 0.0.0.0/0 --dport 389 -j DROP
 ```
 
 ###### IPTables Options
@@ -214,12 +294,11 @@ Instead of relying on environment variables one can put a `iptables-restore` com
 
 Sometimes you may need to add aliases or change the response of DNS lookups.. This will add an entry to the containers hosts file.
 
-| Parameter                    | Description               |
-| ---------------------------- | ------------------------- |
-| `CONTAINER_HOST_OVERRIDE_01` | Create manual hosts entry |
+| Parameter                    | Description                                          |
+| ---------------------------- | ---------------------------------------------------- |
+| `CONTAINER_HOST_OVERRIDE_01` | Create manual hosts entry (add `_02`, `_03`, ... )   |
 
-Make the value `<destination> override1 override2` eg `1.2.3.4 example.org example.com`.
-If you omit an IP Address and instead use a domain name it will attempt to look it up to an IP eg `proxy example.com example.org`
+Make the value `<IP-or-resolvable-name> <name> [name...]`, eg `1.2.3.4 example.org example.com`. Entries are appended to `/etc/hosts` in numeric order at boot, tagged with the variable that added them. If the first field is not a literal IPv4 address it is resolved via DNS (unresolvable names are skipped, never written half-formed).
 
 #### Script Override Options
 
@@ -254,65 +333,27 @@ This image can execute commands or scripts after the container initializes so th
 #### Permissions Options
 
 If you wish to change the internal id for users and groups you can set environment variables to do so.
-e.g. If you add `USER_NGINX=1000` it will reset the containers `nginx` user id from `82` to `1000` -
+eg If you add `CONTAINER_USER_NGINX=1000` it will reset the container's `nginx` user id from `82` to `1000`.
 
-If you enable `DEBUG_PERMISSIONS=TRUE` all the users and groups have been modified in accordance with
-environment variables will be displayed in output.
+Remapping runs at boot and only takes effect as root - under rootless (`--user` without a user namespace) user and group management is skipped with a notice. It is gated by `CONTAINER_ENABLE_PERMISSIONS` (default `TRUE`). This is what makes rootless and bind-mounted volumes work: match the container ids to your host UID/GID and files written on shared mounts come out owned correctly.
 
-Hint, also change the Group ID to your local development users UID & GID and avoid Docker permission issues when developing.
+Use underscores in place of dashes (`CONTAINER_USER_MY_USER` targets `my-user`). Unknown users/groups are skipped without failing the boot.
 
 | Parameter                         | Description                                                                 |
 | --------------------------------- | --------------------------------------------------------------------------- |
 | `CONTAINER_USER_<USERNAME>`       | The user's UID in /etc/passwd will be modified with new UID                 |
 | `CONTAINER_GROUP_<GROUPNAME>`     | The group's GID in /etc/group and /etc/passwd will be modified with new GID |
-| `CONTAINER_GROUP_ADD_<GROUPNAME>` | The username will be added in /etc/group after the group name defined       |
+| `CONTAINER_GROUP_ADD_<GROUPNAME>` | Comma-separated usernames to add to the group                               |
+| `CONTAINER_GROUP_DEL_<GROUPNAME>` | Comma-separated usernames to remove from the group                          |
 
 ## Developing / Overriding
 
-This base image has been used over a hundred times to successfully build secondary images. My methodology is admittedly straying from the "one process per container" rule, however this methodology allows me to put together images at a rapid pace, and if more complex scalability is required, the work is split into their own individual images. Since you are reading this here's a crash course at how the image works - (WIP):
+This base image is designed to be extended: downstream images layer application init steps, services, and defaults on top without forking the base. Initialization is declarative - each step is an `nfx` manifest, validated at boot (bad manifests fail closed instead of booting half-configured).
 
-See `/container/base/functions/` for more detailed documentation for the various commands and functions/shortcuts
-
-- Put defaults in `/container/defaults/(script name)`
-- Put functions in `/container/functions/(script name)`
-- Put Initialization script in `container/init/init.d/(script name)`
--
-  Put at the top:
-
-````bash
-#!/command/with-contenv bash                            # Pull in Container Environment Variables from Containerfile/Container Runtime
-
-source /container/base/functions/container/init         # Pull in all custom container functions from this image
-prepare_service single                                  # Read functions and defaults only from files matching this script filename - see detailed docs for more
-SERVICE_NAME="nginx"                                    # set the prefix for any logging
-
-.. your scripting ..
-print_info "This an INFO log"
-print_warn "This a WARN log"
-print_error "This is a ERROR log"
-
-liftoff                                                 # this writes to the state files at /container/state/.container/ to prove the script executed properly
-````
-
-Once initialization has completed, it will then execute a service script.
-
-- Put the services script in `/container/run/available/(script_name)/run`
-
-  Put at the top:
-
-````bash
-#!/command/with-contenv bash                            # Pull in Container Environment Variables from Containerfile/Container Runtime
-
-source /container/base/functions/container/init         # Pull in all custom container functions from this image
-SERVICE_NAME="nginx"                                    # set the prefix for any logging
-
-check_container_initialized                             # Check to make sure that the container properly initialized before proceeding
-check_service_initialized init                          # Check to see if the init/(script name) executed correctly, otherwise wait until it has done
-liftoff                                                 # Prove script was able to execute properly
-
-print_start "Starting processname"                      # Show STARTING log prefix, and also show if enabled a counter, and execute process watchdog script
-fakeprocess (args)                                      # whatever your process you want to start is
-````
+- Put env defaults in `rootfs/container/base/defaults/<name>` (`set_env KEY="default"` plus an `.advanced` file for `VAR=${VAR:-default}` fallbacks).
+- Put init steps in `rootfs/container/base/init/init.d/NN-<name>.nfx` (INI-style `[init]` + `[step.*]` sections: `create_folder`, `render_template`, `exec`, `service_stop`, ... with `on-fail = exit|warn` and `[if:VAR=value]` gating).
+- Validate manifests with `nfx container manifest <dir>` before building; a non-executable `.nfx` file next to a script is ignored until its runner lands, so pilots coexist with the code they replace.
+- At runtime, drop user files into `CONTAINER_CUSTOM_PATH` (`/override/custom`) and hook commands via `CONTAINER_INIT_PRE_COMMAND[_<NAME>]` / `CONTAINER_INIT_POST_COMMAND[_<NAME>]` (and the `CONTAINER_SHUTDOWN_*` equivalents) instead of rebuilding - plain commands or paths to scripts under `CONTAINER_CUSTOM_SCRIPTS_PATH`.
 
 | Parameter                     | Description                                                                          | Default     |
 | ----------------------------- | ------------------------------------------------------------------------------------ | ----------- |
@@ -330,7 +371,7 @@ In this base image it does the following:
 
 ### Shell Access
 
-For debugging and maintenance, `bash` and `sh` are available in the container.
+For debugging and maintenance, `bash` and `sh` (via busybox) are available in standard images. Hardened (`-hardened`) images lock shells down to root only, so `docker exec` as a non-root user has no shell - debug those from a root shell or the standard tag.
 
 ## Support & Maintenance
 

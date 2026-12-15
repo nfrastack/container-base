@@ -1,0 +1,69 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[init]
+run = parallel
+name = vpn
+manifest_version = 1
+enable_env = CONTAINER_ENABLE_VPN
+
+[step.disabled]
+[if:CONTAINER_ENABLE_VPN!=true]
+op = service_stop
+name = 08-vpn
+
+[step.disabled-note]
+[if:CONTAINER_ENABLE_VPN!=true]
+op = message
+level = debug
+text = VPN disabled - service will not start
+
+[step.backend-unset]
+[if:CONTAINER_ENABLE_VPN=true]
+[if:CONTAINER_VPN_BACKEND=]
+op = service_stop
+name = 08-vpn
+
+[step.backend-unset-note]
+[if:CONTAINER_ENABLE_VPN=true]
+[if:CONTAINER_VPN_BACKEND=]
+op = message
+level = notice
+text = VPN enabled but no backend configured - service will not start
+
+[step.backend-unsupported]
+[if:CONTAINER_ENABLE_VPN=true]
+[if:CONTAINER_VPN_BACKEND!=]
+[if:file:/container/base/init/init.d/08-vpn.d/${CONTAINER_VPN_BACKEND,,}.nfx=missing]
+op = service_stop
+name = 08-vpn
+
+[step.backend-unsupported-note]
+[if:CONTAINER_ENABLE_VPN=true]
+[if:CONTAINER_VPN_BACKEND!=]
+[if:file:/container/base/init/init.d/08-vpn.d/${CONTAINER_VPN_BACKEND,,}.nfx=missing]
+op = message
+level = notice
+text = VPN backend '${CONTAINER_VPN_BACKEND}' is not supported - service will not start
+
+[step.backend-include]
+[if:CONTAINER_ENABLE_VPN=true]
+[if:CONTAINER_VPN_BACKEND!=]
+[if:file:/container/base/init/init.d/08-vpn.d/${CONTAINER_VPN_BACKEND,,}.nfx=exists]
+op = include
+file = /container/base/init/init.d/08-vpn.d/${CONTAINER_VPN_BACKEND,,}.nfx
+
+[step.backend-binary-unset-stop]
+[if:CONTAINER_ENABLE_VPN=true]
+[if:CONTAINER_VPN_BACKEND!=]
+[if:${CONTAINER_VPN_BACKEND^^}_BINARY=]
+op = service_stop
+name = 08-vpn
+
+[step.backend-binary-missing-stop]
+[if:CONTAINER_ENABLE_VPN=true]
+[if:CONTAINER_VPN_BACKEND!=]
+[if:file:${${CONTAINER_VPN_BACKEND^^}_BINARY}=missing]
+op = service_stop
+name = 08-vpn
