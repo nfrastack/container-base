@@ -1,0 +1,128 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+
+[init]
+run = parallel
+name = messaging
+manifest_version = 1
+enable_env = CONTAINER_ENABLE_MESSAGING
+
+[step.disabled]
+[if:CONTAINER_ENABLE_MESSAGING!=true]
+op = service_stop
+name = 06-messaging
+
+[step.disabled-note]
+[if:CONTAINER_ENABLE_MESSAGING!=true]
+op = message
+level = debug
+text = messaging disabled - service will not start
+
+[step.unsupported-backend]
+[if:CONTAINER_ENABLE_MESSAGING=true]
+[if:CONTAINER_MESSAGING_BACKEND!=nfx]
+op = service_stop
+name = 06-messaging
+
+[step.unsupported-backend-note]
+[if:CONTAINER_ENABLE_MESSAGING=true]
+[if:CONTAINER_MESSAGING_BACKEND!=nfx]
+op = message
+level = debug
+text = messaging backend '${CONTAINER_MESSAGING_BACKEND}' is not supported - service will not start
+
+[step.secrets]
+[if:CONTAINER_ENABLE_MESSAGING=true]
+[if:CONTAINER_MESSAGING_BACKEND=nfx]
+op = transform_var
+from = file
+vars = SMTP_HOST,SMTP_PORT,SMTP_USER,SMTP_PASS,SMTP_TLS,SMTP_STARTTLS,SMTP_FROM
+on-fail = exit
+
+[step.ensure-dir]
+[if:CONTAINER_ENABLE_MESSAGING=true]
+[if:CONTAINER_MESSAGING_BACKEND=nfx]
+after = secrets
+op = create_folder
+path = /etc/nfx
+on-fail = exit
+
+[step.write-header]
+[if:CONTAINER_ENABLE_MESSAGING=true]
+[if:CONTAINER_MESSAGING_BACKEND=nfx]
+after = ensure-dir
+op = write_file
+file = /etc/nfx/smtp.conf
+text = # Generated on container start from SMTP_* environment.
+
+[step.write-host]
+[if:CONTAINER_ENABLE_MESSAGING=true]
+[if:CONTAINER_MESSAGING_BACKEND=nfx]
+[if:SMTP_HOST=?*]
+after = write-header
+op = write_file
+file = /etc/nfx/smtp.conf
+append = true
+text = host ${SMTP_HOST}
+
+[step.write-port]
+[if:CONTAINER_ENABLE_MESSAGING=true]
+[if:CONTAINER_MESSAGING_BACKEND=nfx]
+[if:SMTP_PORT=?*]
+after = write-header
+op = write_file
+file = /etc/nfx/smtp.conf
+append = true
+text = port ${SMTP_PORT}
+
+[step.write-user]
+[if:CONTAINER_ENABLE_MESSAGING=true]
+[if:CONTAINER_MESSAGING_BACKEND=nfx]
+[if:SMTP_USER=?*]
+after = write-header
+op = write_file
+file = /etc/nfx/smtp.conf
+append = true
+text = user ${SMTP_USER}
+
+[step.write-pass]
+[if:CONTAINER_ENABLE_MESSAGING=true]
+[if:CONTAINER_MESSAGING_BACKEND=nfx]
+[if:SMTP_PASS=?*]
+after = write-header
+op = write_file
+file = /etc/nfx/smtp.conf
+append = true
+text = pass ${SMTP_PASS}
+
+[step.write-tls]
+[if:CONTAINER_ENABLE_MESSAGING=true]
+[if:CONTAINER_MESSAGING_BACKEND=nfx]
+[if:SMTP_TLS=?*]
+after = write-header
+op = write_file
+file = /etc/nfx/smtp.conf
+append = true
+text = tls ${SMTP_TLS}
+
+[step.write-starttls]
+[if:CONTAINER_ENABLE_MESSAGING=true]
+[if:CONTAINER_MESSAGING_BACKEND=nfx]
+[if:SMTP_STARTTLS=?*]
+after = write-header
+op = write_file
+file = /etc/nfx/smtp.conf
+append = true
+text = starttls ${SMTP_STARTTLS}
+
+[step.write-from]
+[if:CONTAINER_ENABLE_MESSAGING=true]
+[if:CONTAINER_MESSAGING_BACKEND=nfx]
+[if:SMTP_FROM=?*]
+after = write-header
+op = write_file
+file = /etc/nfx/smtp.conf
+append = true
+text = from ${SMTP_FROM}

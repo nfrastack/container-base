@@ -1,0 +1,109 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[init]
+name = logging
+manifest_version = 1
+enable_env = CONTAINER_ENABLE_LOGSHIPPING
+run = parallel
+
+[step.ship-binary-unset-stop]
+[if:CONTAINER_ENABLE_LOGSHIPPING=true]
+[if:CONTAINER_LOGSHIPPING_BACKEND!=nfx]
+[if:CONTAINER_LOGSHIPPING_BACKEND!=]
+[if:${CONTAINER_LOGSHIPPING_BACKEND^^}_BINARY=]
+op = service_stop
+name = 05-logging
+
+[step.ship-binary-missing-stop]
+[if:CONTAINER_ENABLE_LOGSHIPPING=true]
+[if:CONTAINER_LOGSHIPPING_BACKEND!=nfx]
+[if:CONTAINER_LOGSHIPPING_BACKEND!=]
+[if:file:${${CONTAINER_LOGSHIPPING_BACKEND^^}_BINARY}=missing]
+op = service_stop
+name = 05-logging
+
+[step.ship-no-destination]
+[if:CONTAINER_ENABLE_LOGSHIPPING=true]
+[if:CONTAINER_LOGSHIPPING_BACKEND=nfx]
+[if:NFX_SHIP_FORWARD=]
+[if:NFX_SHIP_HTTP=]
+[if:NFX_SHIP_SYSLOG=]
+op = message
+level = debug
+text = log shipping backend 'nfx' has no destination (NFX_SHIP_FORWARD/HTTP/SYSLOG) - disabled
+
+[step.ship-no-destination-stop]
+[if:CONTAINER_ENABLE_LOGSHIPPING=true]
+[if:CONTAINER_LOGSHIPPING_BACKEND=nfx]
+[if:NFX_SHIP_FORWARD=]
+[if:NFX_SHIP_HTTP=]
+[if:NFX_SHIP_SYSLOG=]
+op = service_stop
+name = 05-logging
+
+[step.backend-unsupported]
+[if:CONTAINER_ENABLE_LOGSHIPPING=true]
+[if:CONTAINER_LOGSHIPPING_BACKEND!=]
+[if:CONTAINER_LOGSHIPPING_BACKEND!=nfx]
+[if:file:/container/base/init/init.d/05-logging.d/${CONTAINER_LOGSHIPPING_BACKEND,,}.nfx=missing]
+op = service_stop
+name = 05-logging
+
+[step.backend-unsupported-note]
+[if:CONTAINER_ENABLE_LOGSHIPPING=true]
+[if:CONTAINER_LOGSHIPPING_BACKEND!=]
+[if:CONTAINER_LOGSHIPPING_BACKEND!=nfx]
+[if:file:/container/base/init/init.d/05-logging.d/${CONTAINER_LOGSHIPPING_BACKEND,,}.nfx=missing]
+op = message
+level = notice
+text = logshipping backend '${CONTAINER_LOGSHIPPING_BACKEND}' is not supported, service will not start
+
+[step.backend-include]
+[if:CONTAINER_ENABLE_LOGSHIPPING=true]
+[if:CONTAINER_LOGSHIPPING_BACKEND!=]
+[if:CONTAINER_LOGSHIPPING_BACKEND!=nfx]
+[if:file:/container/base/init/init.d/05-logging.d/${CONTAINER_LOGSHIPPING_BACKEND,,}.nfx=exists]
+op = include
+file = /container/base/init/init.d/05-logging.d/${CONTAINER_LOGSHIPPING_BACKEND,,}.nfx
+
+[step.ship-disabled-stop]
+[if:CONTAINER_ENABLE_LOGSHIPPING!=true]
+op = service_stop
+name = 05-logging
+
+[step.ship-log-dir]
+[if:CONTAINER_ENABLE_LOGSHIPPING=true]
+[if:CONTAINER_LOGSHIPPING_BACKEND=nfx]
+[if:NFX_SHIP_LOG_TYPE=file]
+op = create_folder
+path = ${NFX_SHIP_LOG_PATH%/}
+
+[step.ship-log-touch]
+[if:CONTAINER_ENABLE_LOGSHIPPING=true]
+[if:CONTAINER_LOGSHIPPING_BACKEND=nfx]
+[if:NFX_SHIP_LOG_TYPE=file]
+op = touch
+file = ${NFX_SHIP_LOG_PATH%/}/${NFX_SHIP_LOG_FILE}
+
+[step.ship-check-forward]
+[if:CONTAINER_ENABLE_LOGSHIPPING=true]
+[if:CONTAINER_LOGSHIPPING_BACKEND=nfx]
+[if:NFX_SHIP_FORWARD!=]
+op = exec
+command = nfx log ship --check
+
+[step.ship-check-http]
+[if:CONTAINER_ENABLE_LOGSHIPPING=true]
+[if:CONTAINER_LOGSHIPPING_BACKEND=nfx]
+[if:NFX_SHIP_HTTP!=]
+op = exec
+command = nfx log ship --check
+
+[step.ship-check-syslog]
+[if:CONTAINER_ENABLE_LOGSHIPPING=true]
+[if:CONTAINER_LOGSHIPPING_BACKEND=nfx]
+[if:NFX_SHIP_SYSLOG!=]
+op = exec
+command = nfx log ship --check

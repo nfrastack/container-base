@@ -1,0 +1,61 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+
+version: 1
+
+features:
+  - id: base.custom.files
+    images: [base]
+    summary: Custom files and override paths
+  - id: base.custom.scripts
+    images: [base]
+    summary: Custom scripts and override paths
+  - id: base.loop.unlimited
+    images: [base]
+    summary: Allow more than 3 items in a non-list loop
+  - id: base.logrotate.retention
+    images: [base]
+    summary: Tune log retention and compression
+  - id: base.metrics
+    images: [base]
+    summary: Prometheus-style container metrics
+  - id: base.process.helper
+    images: [base]
+    summary: Process helper and per-process accounting
+  - id: base.process.runaway
+    images: [base]
+    summary: Runaway process protection
+  - id: base.scheduling
+    images: [base]
+    summary: Cron-style scheduled jobs
+  - id: clamav.tuning
+    images: [clamav]
+    summary: Scanner threads, limits and timeouts
+  - id: meilisearch.tls
+    images: [meilisearch]
+    summary: Meilisearch TLS listener
+  - id: meilisearch.tuning
+    images: [meilisearch]
+    summary: Indexing batch and memory tuning
+  - id: nginx.auth
+    images: [nginx, nginx-php-fpm]
+    summary: Authentication integrations (Authentik, LDAP, LLNG)
+  - id: nginx.cache
+    images: [nginx, nginx-php-fpm]
+    summary: Proxy/client cache tuning
+  - id: nginx.compression
+    images: [nginx, nginx-php-fpm]
+    summary: gzip/brotli compression tuning
+  - id: nginx.ddos
+    images: [nginx, nginx-php-fpm]
+    summary: Per-IP request and connection limits
+  - id: nginx.tls
+    images: [nginx, nginx-php-fpm]
+    summary: TLS listeners, ciphers and session settings
+  - id: nginx.tuning
+    images: [nginx, nginx-php-fpm]
+    summary: Worker, buffer and keepalive tuning
+  - id: unbound.tuning
+    images: [unbound]
+    summary: Resolver cache, threads and buffers

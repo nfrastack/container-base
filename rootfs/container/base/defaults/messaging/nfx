@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+SMTP_HOST=${SMTP_HOST:-"localhost"}
+SMTP_PORT=${SMTP_PORT:-"25"}
+SMTP_USER=${SMTP_USER:-""}
+SMTP_PASS=${SMTP_PASS:-""}
+SMTP_TLS=${SMTP_TLS:-"FALSE"}
+SMTP_STARTTLS=${SMTP_STARTTLS:-"FALSE"}
+SMTP_FROM=${SMTP_FROM:-""}
+
+get_defaults_advanced
