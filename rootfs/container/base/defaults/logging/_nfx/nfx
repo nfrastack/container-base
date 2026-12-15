@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+## nfx log ship: per-container log forwarder (fluent-bit agent replacement).
+##
+## Sources are specs: path[,tag=T][,match=RE][,stream=S] - one per
+## file so each carries its own tag. Destinations are independent and
+## may be combined: every configured destination gets every line.
+##
+## Delivery is at-least-once for TCP/HTTP (ack-based) and at-most-once
+## for udp:// syslog, by protocol. Chunks survive a crash; a chunk
+## that was sent but not acked is re-sent.
+
+
+set_env NFX_SHIP_SOURCES="/var/log/container/container.log,tag=container" nfrastack/base
+
+set_env NFX_SHIP_FORWARD="" nfrastack/base
+set_env NFX_SHIP_HTTP="" nfrastack/base
+set_env NFX_SHIP_SYSLOG="" nfrastack/base
+
+set_env NFX_SHIP_STATE_DIR="/container/state/ship" nfrastack/base
+set_env NFX_SHIP_CHUNK_SIZE="1MB" nfrastack/base
+set_env NFX_SHIP_STORAGE_MAX="128MB" nfrastack/base
+set_env NFX_SHIP_BACKOFF_MAX="60s" nfrastack/base
+
+## Per-container source overrides win over the defaults above.
+set_env NFX_SHIP_SOURCE_DIR="/container/logging/ship/" nfrastack/base
+
+set_env NFX_SHIP_LOG_PATH="/var/log/ship/" nfrastack/base
+set_env NFX_SHIP_LOG_FILE="ship.log" nfrastack/base
+set_env NFX_SHIP_LOG_TYPE="FILE" nfrastack/base

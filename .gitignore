@@ -1,0 +1,3 @@
+# local-dev prebuilt binaries (bake-only, never commit)
+rootfs/usr/local/bin/nfx
+nfx-bin

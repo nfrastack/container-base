@@ -1,5 +1,0 @@
-# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
-#
-# SPDX-License-Identifier: MIT
-
-MSMTP_BINARY=${MSMTP_BINARY:-"msmtp"}

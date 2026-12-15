@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[init]
+run = parallel
+name = metrics
+manifest_version = 1
+enable_env = CONTAINER_ENABLE_METRICS
+
+[step.enabled]
+[if:CONTAINER_ENABLE_METRICS=true]
+op = message
+level = debug
+text = metrics enabled
+
+[step.disabled]
+[if:CONTAINER_ENABLE_METRICS=false]
+op = message
+level = debug
+text = metrics disabled

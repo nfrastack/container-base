@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+set_env BLOCKER_FILTER="/container/base/defaults/firewall/filter/http-auth.conf" nfrastack/base
+set_env BLOCKER_FILTER_DIR="/container/blocker/" nfrastack/base
+set_env BLOCKER_LOGPATH="/logs/nginx/access.log" nfrastack/base
+set_env BLOCKER_MAXRETRY="5" nfrastack/base
+set_env BLOCKER_FINDTIME="10m" nfrastack/base
+set_env BLOCKER_BANTIME="10m" nfrastack/base
+set_env BLOCKER_ACTION="iptables -w -I INPUT 1 -s {ip} -j DROP" nfrastack/base
+set_env BLOCKER_UNBAN_ACTION="" nfrastack/base
+set_env BLOCKER_IGNORE_IP="127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16" nfrastack/base
+set_env BLOCKER_LOG_PATH="/var/log/blocker/" nfrastack/base
+set_env BLOCKER_LOG_FILE="blocker.log" nfrastack/base
+set_env BLOCKER_LOG_TYPE="BOTH" nfrastack/base
