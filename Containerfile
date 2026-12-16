@@ -154,7 +154,6 @@ RUN set -eux; \
     chmod 755 /etc && find /etc -type d -exec chmod 755 {} + && \
     find /etc/profile.d -mindepth 1 ! -name 'container.sh' -exec rm -rf {} + && \
     nfx build log image && \
-    nfx build image && \
     ln -snf /usr/share/zoneinfo/${TIMEZONE} /etc/localtime && \
     rm -rf /etc/timezone && \
     echo "${TIMEZONE}" > /etc/timezone && \
