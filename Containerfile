@@ -54,10 +54,12 @@ LABEL \
         org.opencontainers.image.licenses="MIT"
 
 ARG     \
+        GIT_SHA \
         IMAGE_BASE_MODULES \
         IMAGE_MODULES="+busybox" \
         IMAGE_NAME \
         TIMEZONE=Etc/GMT
+
 ENV     \
         PATH=$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
         IMAGE_NAME="nfrastack/base" \
@@ -70,7 +72,6 @@ COPY LICENSE /usr/src/build_image/LICENSE
 COPY README.md /usr/src/build_image/README.md
 COPY rootfs/ /
 COPY --from=nfx-builder /rootfs/ /
-
 
 RUN set -eux; \
     eval "$(nfx info)" && \
@@ -153,8 +154,7 @@ RUN set -eux; \
     chmod 755 /etc && find /etc -type d -exec chmod 755 {} + && \
     find /etc/profile.d -mindepth 1 ! -name 'container.sh' -exec rm -rf {} + && \
     nfx build log image && \
-    cp /usr/src/build_image/CHANGELOG.md /container/build/"${IMAGE_DIR}"/CHANGELOG.md && \
-    cp /usr/src/build_image/LICENSE /container/build/"${IMAGE_DIR}"/LICENSE && \
+    nfx build image && \
     ln -snf /usr/share/zoneinfo/${TIMEZONE} /etc/localtime && \
     rm -rf /etc/timezone && \
     echo "${TIMEZONE}" > /etc/timezone && \
