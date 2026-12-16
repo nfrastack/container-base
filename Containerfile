@@ -15,6 +15,7 @@ ARG \
     IMAGE_MODULES="+busybox"
 
 COPY modules /usr/src/modules/
+COPY features /usr/src/features/
 
 ENV PATH=/usr/local/go/bin:${PATH}
 
@@ -24,6 +25,10 @@ RUN (command -v apk >/dev/null && apk add --no-cache build-base curl git linux-h
     git clone ${NFX_REPO_URL} /usr/src/nfx && \
     cd /usr/src/nfx/src && \
     go mod download && \
+    if [ -f /usr/src/features/features.yaml ]; then \
+        cp /usr/src/features/features.yaml internal/license/features.yaml && \
+        go run ./cmd/features-gen -schema internal/license/features.yaml -out internal/license/features_gen.go || exit 1; \
+    fi && \
     NFX_COMMIT=$(cd /usr/src/nfx && git rev-parse --short HEAD 2>/dev/null || echo "local") && \
     NFX_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ) && \
     CGO_ENABLED=0 GOOS=linux GOARCH=${ARCH} go build -trimpath -mod=mod -tags nfx_age -ldflags "-s -w -X main.Version=${NFX_VERSION} -X main.buildCommit=${NFX_COMMIT} -X main.BuildTime=${NFX_BUILD_TIME}" -o ./nfx ./cmd/nfx && \

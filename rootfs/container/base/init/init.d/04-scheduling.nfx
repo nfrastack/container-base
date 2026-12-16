@@ -79,6 +79,16 @@ op = create_folder
 path = ${CONTAINER_SCHEDULING_LOCATION},/container/state/schedule
 on-fail = exit
 
+[step.logrotate-policy]
+[if:CONTAINER_ENABLE_SCHEDULING=true]
+[if:CONTAINER_SCHEDULING_BACKEND=nfx]
+[if:CONTAINER_ENABLE_LOGROTATE=true]
+after = ensure-dirs
+op = exec
+command = nfx log rotate --write-policy /container/state/nfx/logrotate/policy
+timeout = 30s
+on-fail = warn
+
 [step.logrotate-job]
 [if:CONTAINER_ENABLE_SCHEDULING=true]
 [if:CONTAINER_SCHEDULING_BACKEND=nfx]
@@ -87,35 +97,8 @@ after = ensure-dirs
 op = write_file
 file = ${CONTAINER_SCHEDULING_LOCATION%/}/logrotate
 text = # Automatic log rotation (CONTAINER_ENABLE_LOGROTATE=true)
-text = 59 23 * * * sleep 45; nfx log rotate
+text = 59 23 * * * sleep 45; nfx log rotate --conf /container/state/nfx/logrotate/policy
 
-[step.logrotate-conf]
-[if:CONTAINER_ENABLE_SCHEDULING=true]
-[if:CONTAINER_SCHEDULING_BACKEND=nfx]
-[if:CONTAINER_ENABLE_LOGROTATE=true]
-[if:file:/etc/logrotate.conf=missing]
-after = ensure-dirs
-op = write_file
-file = /etc/logrotate.conf
-text = # Managed by nfx (CONTAINER_ENABLE_LOGROTATE=true). Override by providing your own.
-text = weekly
-text = rotate 4
-text = create
-text = include /etc/logrotate.d
-text = /var/log/*.log {
-text =     daily
-text =     rotate 7
-text =     compress
-text =     missingok
-text =     notifempty
-text = }
-text = /var/log/container/*.log {
-text =     daily
-text =     rotate 7
-text =     compress
-text =     missingok
-text =     notifempty
-text = }
 
 [step.logrotate-notice]
 [if:CONTAINER_ENABLE_SCHEDULING=true]

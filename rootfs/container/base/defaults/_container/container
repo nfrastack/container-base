@@ -26,4 +26,5 @@ set_env CONTAINER_PROCESS_RUNAWAY_LIMIT="10" nfrastack/base
 set_env CONTAINER_PROCESS_RUNAWAY_PROTECTOR="TRUE" nfrastack/base
 set_env CONTAINER_PROCESS_RUNAWAY_SHOW_OUTPUT_FINAL="TRUE" nfrastack/base
 set_env CONTAINER_SCHEDULING_LOCATION="/container/cron/" nfrastack/base
-set_env CONTAINER_SCHEDULING_LOCATION_OVERRIDE="/override/cron/" nfrastack/base
+set_env LOGROTATE_COMPRESSION_TYPE="zstd" nfrastack/base
+set_env LOGROTATE_KEEP="3" nfrastack/base

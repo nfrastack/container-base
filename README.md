@@ -49,9 +49,16 @@ This repository provides a modular container base image designed to accelerate t
 ## Installation
 
 ### Prebuilt Images
-Feature limited builds of the image are available on the [Github Container Registry](https://github.com/nfrastack/container-base/pkgs/container/container-base).
+Images are available on the [Github Container Registry](https://github.com/nfrastack/container-base/pkgs/container/container-base).
 
-To unlock advanced features, provide a code to be able to change specific environment variables from defaults. Support the development to gain access to a code.
+A valid Nfrastack license is required for gated functionality. Without one the container still starts and every plain default and normal init stage runs, but these stay off:
+
+* advanced configuration defaults (`.advanced` files)
+* custom files and custom scripts (`base.custom.files`, `base.custom.scripts`)
+* loops over more than 3 items
+* decryption of `.age` content
+
+Licenses are verified offline inside the container; nothing is sent to Nfrastack. Get a license at [www.nfrastack.com](https://www.nfrastack.com). A license for any container product unlocks its own product and everything it is built on (for example, a `mariadb` license unlocks `base` functionality).
 
 ```
 (container platform) pull ghcr.io/nfrastack/container-base:(image_tag)
@@ -113,7 +120,7 @@ The following directories are used for configuration and can be optionally mappe
 Below is the complete list of available options that can be used to customize your installation.
 
 * Variables showing an 'x' under the `_FILE` column can be used for storing the information inside of a file, useful for secrets.
-* Variables showing an 'x' under the `Advanced` column can only be set if the containers advanced functionality is enabled.
+* Variables showing an 'x' under the `Advanced` column require a valid Nfrastack license (advanced functionality).
 
 #### Container Options
 
@@ -383,4 +390,6 @@ For debugging and maintenance, `bash` and `sh` (via busybox) are available in st
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+The configuration and scripts in this repository are licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+Running the container and using gated functionality is additionally subject to a Nfrastack license (see [Installation](#installation)). MIT covers this repository's contents, not the runtime entitlement.
