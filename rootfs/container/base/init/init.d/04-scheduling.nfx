@@ -76,7 +76,7 @@ text = ${CRONJOB.VALUE}
 [if:CONTAINER_ENABLE_SCHEDULING=true]
 [if:CONTAINER_SCHEDULING_BACKEND=nfx]
 op = create_folder
-path = ${CONTAINER_SCHEDULING_LOCATION},/container/state/schedule
+path = ${CONTAINER_SCHEDULING_LOCATION},/container/state/schedule,/container/state/nfx/logrotate
 on-fail = exit
 
 [step.logrotate-policy]
